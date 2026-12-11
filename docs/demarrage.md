@@ -2,6 +2,14 @@
 
 Ouvrez l’édition de Matric à utiliser, puis exécutez `matric api help`. La présence de `connector-install` indique que cette édition dispose du gestionnaire. Utilisez le chemin absolu de la CLI si plusieurs éditions sont présentes. Pour une caméra avec une adresse RTSP permanente déjà connue, l’ajout direct dans Matric suffit.
 
+Le MSI Windows installe la CLI `matric.exe` à la racine du dossier Matric. Si Windows ne la trouve pas dans le PATH, ce fragment PowerShell lit le dossier choisi lors de l’installation et vérifie la CLI. Utilisez ensuite `& $matric api …` dans PowerShell et `--matric "$matric"` avec le kit. Sous Linux, le paquet fournit `/usr/bin/matric`.
+
+```powershell
+$install = Get-ItemPropertyValue -Path 'HKCU:\Software\Matrix NPU\Matric Installer' -Name InstallFolder
+$matric = Join-Path $install 'matric.exe'
+& $matric api help
+```
+
 Pour ONVIF, créez un fichier local non suivi `local/camera.json` avec l’adresse de votre caméra, par exemple `{"host":"192.168.1.40","https":true}`. Une autorité de certification privée peut être indiquée par `ca_file`. Choisissez un interpréteur Python 3.11+ installé durablement. Dans le dépôt public ou le kit extrait, exécutez les commandes suivantes.
 
 ```console
