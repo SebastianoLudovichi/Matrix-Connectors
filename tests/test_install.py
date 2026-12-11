@@ -49,6 +49,29 @@ class InstalledPackages(unittest.TestCase):
                     )
                     self.assertEqual(json.loads(result.stdout)["error"], "config")
 
+    def test_independent_manifest_and_template(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp, "snapshot")
+            build(root / "examples/manifest.json", target, source_root=root)
+            self.assertTrue((target / "examples/template.py").is_file())
+            self.assertFalse((target / "matrix_connectors/host.py").exists())
+            own = Path(tmp, "vendor.json")
+            own.write_text(
+                json.dumps(
+                    {
+                        "version": 1,
+                        "id": "vendor",
+                        "runtime": "python",
+                        "entrypoint": "../device.py",
+                        "files": ["../device.py"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                build(own, Path(tmp, "broken"))
+
     def test_renewal_and_voluntary_native_install(self):
         with tempfile.TemporaryDirectory() as tmp:
             pkg = Path(tmp, "bundle")

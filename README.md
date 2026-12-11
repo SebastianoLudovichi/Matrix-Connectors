@@ -44,7 +44,7 @@ matric api connector INSTANCE
 matric api desktop-autostart on
 ```
 
-The last command opts into starting Matric at login. The terminal can close after activation. Static RTSP uses no resident translator. A rotating source can declare `--refresh-seconds N` at bundle creation. Matric starts and supervises the MJPEG relay when that connector is enabled. See the [installation and removal guide](docs/demarrage.md), [package contract](docs/protocol.md) and [runtime diagnostics](docs/diagnostics.md). Older desktops support the one-shot `register` command. Persistent connector operation requires the native manager.
+The last command opts into starting Matric at login. The terminal can close after activation. Static RTSP uses no resident translator. Matric renews a finite media lease at half-life. A rotating source without a declared lifetime can use `--refresh-seconds N` at bundle creation. Matric starts and supervises the MJPEG relay when that connector is enabled. See the [installation and removal guide](docs/demarrage.md), [package contract](docs/protocol.md) and [runtime diagnostics](docs/diagnostics.md). Older desktops support the one-shot `register` command. Persistent connector operation requires the native manager.
 
 ## Develop a connector with Codex
 

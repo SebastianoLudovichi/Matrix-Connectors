@@ -190,12 +190,15 @@ def main(argv=None):
             }
         )
         return 0
-    if args.action == "register":
-        output(
-            {"camera_id": register(args.matric, request("resolve")["uri"], args.name)}
+    source = request("resolve")
+    if "expires_in_seconds" in source:
+        raise MatrixError(
+            "Install and enable this connector in Matric to renew its expiring locator."
         )
+    if args.action == "register":
+        output({"camera_id": register(args.matric, source["uri"], args.name)})
         return 0
-    refresh(args.matric, request("resolve")["uri"], args.id)
+    refresh(args.matric, source["uri"], args.id)
     output({"camera_id": args.id, "state": "refreshed"})
     return 0
 

@@ -54,6 +54,12 @@
       ],
       "additionalProperties": true,
       "properties": {
+        "expires_in_seconds": {
+          "description": "Optional remaining lifetime of a reusable media URI. Matric resolves it again at half-life.",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 2147483647
+        },
         "uri": {
           "type": "string",
           "pattern": "^rtsps?://",

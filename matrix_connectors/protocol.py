@@ -107,6 +107,10 @@ def result(operation, obj):
             raise ConnectorError("protocol")
     elif operation == "resolve":
         validate_uri(obj.get("uri"))
+        if "expires_in_seconds" in obj:
+            ttl = obj["expires_in_seconds"]
+            if type(ttl) is not int or not 2 <= ttl <= 2**31 - 1:
+                raise ConnectorError("protocol")
         if (
             obj.get("video") is not True
             or not valid_text(obj.get("profile"))

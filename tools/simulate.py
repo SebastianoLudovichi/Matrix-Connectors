@@ -137,7 +137,7 @@ class Fixture(BaseHTTPRequestHandler):
             for k, v in (
                 ("InvalidAfterConnect", "false"),
                 ("InvalidAfterReboot", "false"),
-                ("Timeout", "PT0S"),
+                ("Timeout", "PT60S" if self.server.rotate else "PT0S"),
             ):
                 element(media, SCHEMA, k, v)
         else:
@@ -282,6 +282,8 @@ def main():
                         == media["uri"]
                     ):
                         raise ValueError("fixture did not renew the locator")
+                    if args.rotate and media.get("expires_in_seconds") != 60:
+                        raise ValueError("fixture lease lifetime was not negotiated")
                     axis_cfg = config | {
                         "media_port": server.get_bound_port(),
                         "profile": "Lab",

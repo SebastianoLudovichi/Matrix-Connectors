@@ -114,14 +114,20 @@ class ONVIFTests(unittest.TestCase):
         self.assertIs(result["audio"], False)
         self.assertEqual(result["uri"], STREAM)
 
-    def test_rejects_missing_requested_profile_and_ephemeral_media(self):
+    def test_missing_profile_finite_and_invalid_media_lifetimes(self):
         with simulated_soap(), self.assertRaisesRegex(ConnectorError, "unsupported"):
             onvif.handle("resolve", CONFIG | {"profile": "absent"}, {})
-        with (
-            simulated_soap(expiry="PT10S"),
-            self.assertRaisesRegex(ConnectorError, "unsupported"),
-        ):
-            onvif.handle("resolve", CONFIG, {})
+        for duration, expected in (("PT10S", 10), ("PT2M3.9S", 123), ("P1DT1H", 90000)):
+            with simulated_soap(expiry=duration):
+                self.assertEqual(
+                    onvif.handle("resolve", CONFIG, {})["expires_in_seconds"], expected
+                )
+        for duration in ("P", "PT", "P2DT", "PT0.5S", "PT1S", "-PT10S", "never"):
+            with (
+                simulated_soap(expiry=duration),
+                self.assertRaisesRegex(ConnectorError, "unsupported"),
+            ):
+                onvif.handle("resolve", CONFIG, {})
 
     def test_trusts_only_configured_origin_and_media_host(self):
         for address in [

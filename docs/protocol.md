@@ -26,14 +26,14 @@ The public Python helper is `from matrix_connectors import ConnectorError, serve
 
 ## Installed packages
 
-Place `manifest.json` at the package root. See [the manifest schema](../contracts/package-v1.json) and [runnable template manifest](../examples/manifest.json). To install the template, create a fresh local directory, copy that manifest to its root and copy exactly the listed files from this repository with their relative paths intact. Use `{"fixture":true}` as the template config. It resolves a known loopback source and requires a running RTSP fixture at that address for media. For a registry connector, `python tools/bundle.py CONNECTOR NEW_DIRECTORY` prepares the directory automatically.
+Place `manifest.json` at the package root. See [the manifest schema](../contracts/package-v1.json) and [runnable template manifest](../examples/manifest.json). Build the template from the checkout with `python tools/bundle.py examples/manifest.json local/template --source-root .`. For an independent translator, place its manifest alongside its own sources, then run `python tools/bundle.py PATH/manifest.json NEW_DIRECTORY`. The builder copies only listed files. Use `{"fixture":true}` as the template config. It resolves a known loopback source and requires a running RTSP fixture at that address for media. For a registry connector, `python tools/bundle.py CONNECTOR NEW_DIRECTORY` prepares the directory automatically.
 
 | Field | Contract |
 | --- | --- |
 | `id`, `version` | Package family ID, then manifest version 1. Each installation receives its own independent instance ID. |
 | `runtime`, `entrypoint` | `python` runs the listed .py as a module in an isolated interpreter from its installed snapshot. `executable` launches the listed program directly. Supply a compatible executable (.exe on Windows) for the target OS. |
 | `files` | Explicit package-relative forward-slash paths, including both entrypoints and their imports/resources. Up to 128 regular files, 16 MiB each, 64 MiB total. Use portable ASCII names, at most 12 components and 240 characters. Paths must be unique ignoring case. Links, reserved device names, hidden components, traversal and the manifest itself are excluded. |
-| `refresh_seconds` | Optional integer from 5 through 86400. Choose an interval shorter than the known media lease. Omit for a permanent source. A fresh translator is started for each resolution. |
+| `refresh_seconds` | Optional integer from 5 through 86400. Choose an interval shorter than the known media lease. Omit for a permanent source. A resolver may also report `expires_in_seconds` (integer 2–2147483647). Matric persists the effective cadence and renews at half the advertised lifetime, capped at one day or the shorter configured interval. A fresh translator is started for each resolution. |
 | `relay_entrypoint` | Optional separate resident child, started before resolution and supervised by Matric. Omit for direct RTSP. |
 
 The native relay receives a single request followed by EOF. Its stdout contains versioned JSON status lines (maximum 16 KiB per line). Send `listening` only when the local listener is ready, then `online` or `retrying` on transitions. A relay that cannot continue exits and Matric retries. Use opaque error codes. Keep media, credentials and logs off stdout.
