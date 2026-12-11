@@ -6,6 +6,14 @@ An installed Linux Matric desktop ran in a dedicated test profile. The three fix
 
 The Axis instance had no resident relay or translator after admission. The MJPEG instance ran a separate supervised relay. A trace of the fixture recorded three different ONVIF locator leases used by the native RTSP client. Stopping all the fixtures interrupted all three fresh-frame requests. Restoring them recovered media under the same three camera IDs, and the earlier recordings remained accessible. All devices in this test were simulated.
 
+A fresh graphical login session exercised the XDG autostart entry with the public data endpoint closed. Matric restarted the relay and native capture processes, consumed new ONVIF leases, and restored all three changing images and the previous recordings. Killing only the MJPEG relay caused Matric to replace it and restore video on the same camera ID. The three uninstallations left no test instances, camera admissions or connector workers. Disabling desktop autostart removed its XDG entry.
+
+The packaged ONVIF translator also received a 60-second Media1 lease with no interval in its manifest. The native fixture observed successive renewals approximately 30 seconds apart. The public installed-desktop test was run from this checkout against a distinct loopback simulator. It installed and removed all three packages, received JPEGs of 9,784 bytes for Axis and ONVIF and 9,030 bytes for MJPEG, and restored the initial instance inventory. See the [public test procedure](testing.md).
+
+## Windows installer baseline
+
+An earlier commercial Windows MSI was downloaded, its digest checked against the signed release catalog, and the software installed and started inside an interactive Windows 11 Pro VM. In that build the one-shot path delivered an ONVIF JPEG. The desktop also exported an Axis recording with decodable H.264 and AAC and an MJPEG recording with H.264 only. These observations characterize the earlier installer and capture engine.
+
 ## Earlier one-shot registration tests
 
 These tests used synthetic cameras and a real local Linux desktop. The desktop was isolated from the operator’s camera registry, credentials and network. A test recording contained generated shapes and a tone. The following results apply to these fixtures and software paths.
