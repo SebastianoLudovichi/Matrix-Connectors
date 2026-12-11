@@ -1,5 +1,7 @@
 # Desktop acceptance record
 
+The Windows and Linux tests below ran the commercial Matric application with simulated cameras. They cover application behavior with these sources. Physical camera models and microphone hardware still require separate qualification.
+
 ## Linux native connector management
 
 The commercial Linux Matric desktop was built from its release target and run in a dedicated graphical test profile. The three fixtures ran on loopback. Each package was installed disabled, then activated and admitted as a separate native camera. Each camera returned a decoded 640 × 480 JPEG. The exported Axis and ONVIF recordings decoded as H.264 video and AAC audio. The exported MJPEG recording decoded as H.264 video with no audio track.
@@ -32,7 +34,15 @@ The final Matric 0.3.0 MSI has Windows Installer ProductVersion `19.208.7258`, s
 
 The Windows guest downloaded all 888,890,284 bytes from the production site after the full OS restart. It verified the catalog's Ed25519 signature against the pinned active public key and compared the SHA-256 to the installer tested on that guest. The signed catalog contains only the Windows MSI. This Windows release uses the Ed25519 release catalog and has no Authenticode signature. [Official download page](https://matrixnpu.com/downloads/windows) · [Signed release catalog](https://matrixnpu.com/downloads/releases/matric/026e1162-d054-43bf-9663-7e81940fe940/release.json)
 
-The guest reached the Windows sign-in screen after a complete reboot. Automatic recovery in the interactive user session is pending normal sign-in. The lab task starts the synthetic camera sources at login. Matric has its own native Windows login entry, and owns the connector processes.
+### Windows reboot, reconfiguration and removal
+
+Windows completed a full reboot at 07:35:32 UTC on 11 December 2026. Following normal user sign-in, its startup entry launched Matric at 07:42:03 UTC. The lab's separate login task started the synthetic camera sources. Before opening the inspection API, the fixture had already received two MJPEG connections, two Axis opens and two ONVIF opens against a fresh lease with valid camera authentication. The user launched no application or connector after signing in. The guest had no Codex process, installation client or open terminal.
+
+After the API was enabled for inspection, all three fresh JPEGs decoded. The original camera IDs matched and recordings from before the upgrade and reboot remained available. Terminating only the supervised MJPEG child caused Matric to start a replacement process on the same port. The native camera returned a new red frame in place of the previous blue frame with the same ID.
+
+A separate ONVIF instance was installed, enabled, disabled and reconfigured to select the explicit `main` profile. The public client sent the full configuration over standard input and omitted the `secrets` field. On reactivation, the fixture validated the digest using the original camera password. A fresh frame was available under the same native camera and connector instance IDs.
+
+All four instances were removed through the native API. The instance inventory was empty, their private directories were gone and the relay port was closed. The six sampled recordings remained available, consistent with Matric's retention of camera history. The test removed its simulator, temporary credentials, login task and tools, and restored the original desktop autostart and inspection API preferences.
 
 ## Windows installer baseline
 
