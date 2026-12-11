@@ -1,0 +1,14 @@
+# Desktop acceptance record
+
+These tests used synthetic cameras and a real local Linux desktop. The desktop was isolated from the operator’s camera registry, credentials and network. A test recording contained generated shapes and a tone. The following results apply to these fixtures and software paths.
+
+| Path exercised | Observed result |
+| --- | --- |
+| ONVIF Media1 → native RTSP | The public host selected a profile and registered one camera. The desktop returned a decoded JPEG and indexed a motion-triggered recording. The downloaded MP4 contained H.264 video and AAC audio. |
+| Interrupted native capture | Stopping the simulator caused the fresh-frame request to fail. Starting it at the same address produced a new frame with the original camera ID. |
+| Camera credential/locator refresh | A change to a query value on the same media source preserved the camera ID. Refresh was also exercised while paused, followed by successful capture on resume. |
+| Axis VAPIX → native RTSP | The public connector selected the simulated named profile and its camera selector. The desktop returned a decoded frame. The camera was refreshed and removed. |
+| HTTP multipart JPEG → community relay → desktop | The relay required RTSP authentication. Matrix returned a red frame, the upstream HTTP connection was interrupted, then the same Matrix camera returned a blue frame after recovery. |
+| Existing v1 desktop without stdin mutations | An earlier, unmodified local build used the published same-user v1 endpoint for admission. The desktop returned a decoded JPEG. Locator replacement requires a newer build. |
+
+Each test removed its own registration. The test inventory was empty afterwards. For the commands, fixtures and prerequisites see [the testing guide](testing.md). GitHub Actions runs the public kit, including Windows named pipes and the optional Windows/Linux relay. The installed-desktop acceptance test is run separately from public CI. None of these observations qualifies a physical camera model.

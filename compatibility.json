@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "connectors": [
+    {
+      "id": "axis",
+      "manufacturer": "Axis Communications",
+      "family": "VAPIX",
+      "level": "simulated",
+      "hardware": [],
+      "evidence": "tests/test_connectors_camera.py"
+    },
+    {
+      "id": "onvif",
+      "manufacturer": "Multiple",
+      "family": "ONVIF Media1",
+      "level": "simulated",
+      "hardware": [],
+      "evidence": "tests/test_connectors_camera.py"
+    },
+    {
+      "id": "mjpeg",
+      "manufacturer": "Multiple",
+      "family": "HTTP multipart JPEG",
+      "level": "simulated",
+      "hardware": [],
+      "evidence": "tests/test_connectors_mjpeg.py"
+    }
+  ]
+}

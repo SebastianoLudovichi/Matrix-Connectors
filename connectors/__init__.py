@@ -1,0 +1,1 @@
+"""Reference camera connector processes."""

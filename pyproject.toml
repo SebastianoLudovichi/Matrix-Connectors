@@ -1,0 +1,7 @@
+[project]
+name = "matrix-community-connectors"
+version = "0.1.0"
+description = "Local camera connector protocol and tools for Matrix"
+requires-python = ">=3.11"
+dependencies = []
+license = "Apache-2.0"

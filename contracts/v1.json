@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Matrix community connector v1 envelopes",
+  "description": "Operation-specific response shape and semantic constraints are specified in docs/protocol.md.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/success"
+    },
+    {
+      "$ref": "#/$defs/failure"
+    }
+  ],
+  "$defs": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "identity": {
+      "type": "object",
+      "required": [
+        "id",
+        "manufacturer",
+        "model"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "manufacturer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "required": [
+        "uri",
+        "video",
+        "audio",
+        "profile"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "uri": {
+          "type": "string",
+          "pattern": "^rtsps?://",
+          "maxLength": 2048
+        },
+        "video": {
+          "const": true
+        },
+        "audio": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "version",
+        "op",
+        "config",
+        "secrets"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "op": {
+          "enum": [
+            "identify",
+            "resolve"
+          ]
+        },
+        "config": {
+          "type": "object"
+        },
+        "secrets": {
+          "type": "object"
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "required": [
+        "version",
+        "ok",
+        "error"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "enum": [
+            "config",
+            "auth",
+            "unavailable",
+            "unsupported",
+            "protocol"
+          ]
+        }
+      }
+    },
+    "success": {
+      "type": "object",
+      "required": [
+        "version",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/identity"
+            },
+            {
+              "$ref": "#/$defs/media"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

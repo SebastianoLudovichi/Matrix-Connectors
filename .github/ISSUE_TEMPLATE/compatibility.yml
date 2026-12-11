@@ -1,0 +1,39 @@
+name: Camera compatibility or hardware report
+description: Record the observed behavior of a specific model and firmware.
+title: "[Hardware] "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Manufacturer, model and firmware
+      placeholder: Manufacturer, model, firmware version
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Connector ID, revision, Matrix version and operating system
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence
+    attributes:
+      label: Test environment
+      options:
+        - Physical device
+        - Simulation
+        - Untested compatibility request
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Observations
+      description: Describe discovery, authentication, video, audio, interruption and recovery. Mark anything you could not test.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Reproduction or sanitized diagnostic
+      description: Use only public protocol details and synthetic examples. Remove credentials, addresses, serial numbers, private footage and personal metadata.

@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install verified development tools
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r tools/requirements-ci.txt
+      - name: Format
+        run: python -m ruff format --check .
+      - name: Lint
+        run: python -m ruff check .
+      - name: Validate dependency policy
+        run: python tools/check_dependencies.py
+      - name: Verify the current PyPI advisory and wheel records
+        if: runner.os == 'Linux' && matrix.python == '3.11'
+        run: python tools/check_dependencies.py --online
+      - name: Review public snapshot
+        run: python tools/public_files.py
+      - name: Check public contract and registry
+        run: python -m matrix_connectors check
+      - name: Run unit and process integration tests
+        run: python -m unittest discover -s tests -v
+      - name: Build distribution
+        run: python tools/package.py
+      - name: Test extracted distribution
+        run: python tools/test_distribution.py
+
+  camera:
+    name: Simulated RTSP camera
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint GitHub Actions workflows
+        shell: bash
+        env:
+          LINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$archive" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          printf '%s  %s\n' "$LINT_SHA256" "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" .github/workflows/*.yml
+      - name: Install distribution media test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-gi python3-jsonschema ffmpeg gir1.2-gstreamer-1.0 gir1.2-gst-rtsp-server-1.0 gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav
+      - name: Validate schema and real template responses
+        run: /usr/bin/python3 tools/check_contract.py
+      - name: Resolve and decode the simulated camera
+        run: /usr/bin/python3 tools/simulate.py --smoke
+      - name: Decode an RTSP stream from the MJPEG bridge
+        env:
+          MATRIX_TEST_MJPEG: "1"
+        run: |
+          test -s tests/test_connectors_mjpeg.py
+          /usr/bin/python3 -m unittest discover -s tests -p test_connectors_mjpeg.py -v
+
+  windows-media:
+    name: Windows MJPEG capture and recovery
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-gst-python
+            mingw-w64-ucrt-x86_64-gst-rtsp-server
+            mingw-w64-ucrt-x86_64-gst-plugins-good
+            mingw-w64-ucrt-x86_64-gst-plugins-bad
+            mingw-w64-ucrt-x86_64-ffmpeg
+      - name: Decode and reconnect to the authenticated MJPEG relay
+        shell: msys2 {0}
+        env:
+          MATRIX_TEST_MJPEG: "1"
+        run: python -m unittest discover -s tests -p test_connectors_mjpeg.py -v
+
+  required:
+    name: required
+    needs: [test, camera, windows-media]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every test job
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+          WINDOWS_MEDIA_RESULT: ${{ needs.windows-media.result }}
+          CAMERA_RESULT: ${{ needs.camera.result }}
+        run: test "$TEST_RESULT" = success && test "$CAMERA_RESULT" = success && test "$WINDOWS_MEDIA_RESULT" = success

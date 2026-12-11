@@ -1,0 +1,23 @@
+name: Connector, SDK or tooling bug
+description: Report a reproducible problem using a synthetic configuration.
+title: "[Bug] "
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Revision, connector ID, operating system and Python version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction
+      description: Use a mock or simulator if possible. Remove credentials, unique camera identifiers, deployment addresses and private images.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true
