@@ -26,6 +26,14 @@ The default Axis handoff became idle after resolution. ONVIF scheduled short-liv
 
 The ONVIF fixture rejected a superseded URI with RTSP 403. While new leases were issued, Matric continued to return distinct fresh JPEGs without reconnecting a healthy RTSP session. A subsequent outage stopped all three simulated sources. After their return Axis and ONVIF reconnected, and the MJPEG preview switched from red to blue. The same three IDs and recordings remained accessible. Closing and restarting Matric also restored the cameras while the public inspection API was still closed. The guest separately verified creation and removal of the opted-in Windows login entry.
 
+### Commercial MSI verification
+
+The final Matric 0.3.0 MSI has Windows Installer ProductVersion `19.208.7258`, size 888,890,284 bytes and SHA-256 `1a1d8b02a1c04fe4097814e0eb5e97441c2a87856700c9e2c00da861ce28edaa`. Windows Installer returned 0 and replaced the preceding product registration. The new application opened the saved Axis and ONVIF sources before the inspection API was enabled. Each original camera ID returned a fresh frame on this build, including the blue MJPEG fixture. The desktop exported all three pre-upgrade recordings and each decoded successfully. New captures on this build also decoded (Axis 56.77 s with AAC, ONVIF 17.62 s with AAC and MJPEG 17 s with video only). In Matric's graphical Calendar player, the generated target moved 280 pixels across four window captures after playback began.
+
+The Windows guest downloaded all 888,890,284 bytes from the production site after the full OS restart. It verified the catalog's Ed25519 signature against the pinned active public key and compared the SHA-256 to the installer tested on that guest. The signed catalog contains only the Windows MSI. This Windows release uses the Ed25519 release catalog and has no Authenticode signature. [Official download page](https://matrixnpu.com/downloads/windows) · [Signed release catalog](https://matrixnpu.com/downloads/releases/matric/026e1162-d054-43bf-9663-7e81940fe940/release.json)
+
+The guest reached the Windows sign-in screen after a complete reboot. Automatic recovery in the interactive user session is pending normal sign-in. The lab task starts the synthetic camera sources at login. Matric has its own native Windows login entry, and owns the connector processes.
+
 ## Windows installer baseline
 
 An earlier commercial Windows MSI was downloaded, its digest checked against the signed release catalog, and the software installed and started inside an interactive Windows 11 Pro VM. In that build the one-shot path delivered an ONVIF JPEG. The desktop exported decodable ONVIF and Axis recordings with H.264 and AAC, and an MJPEG recording with H.264 only. These observations characterize the earlier installer and capture engine.
