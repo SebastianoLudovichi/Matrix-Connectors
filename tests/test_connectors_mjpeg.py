@@ -170,17 +170,22 @@ class RelayTests(unittest.TestCase):
                 "HTTP multipart JPEG source",
             )
             log = stack.enter_context((directory / "relay.log").open("w+b"))
+            command = [sys.executable, "-m", "connectors.mjpeg_relay"]
+            request = credentials
+            if normalize:
+                request = {
+                    "version": 1,
+                    "op": "relay",
+                    "config": config,
+                    "secrets": credentials,
+                }
+            else:
+                command.extend(["--config", str(settings)])
             proc = subprocess.Popen(
-                [
-                    sys.executable,
-                    "-m",
-                    "connectors.mjpeg_relay",
-                    "--config",
-                    str(settings),
-                ],
+                command,
                 stdin=subprocess.PIPE,
-                stdout=subprocess.DEVNULL,
-                stderr=log,
+                stdout=log if normalize else subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL if normalize else log,
             )
 
             def stop():
@@ -192,10 +197,15 @@ class RelayTests(unittest.TestCase):
                         proc.kill()
                         proc.wait(4)
                 log.seek(0)
-                self.assertNotIn(token.encode(), log.read())
+                events = log.read()
+                self.assertNotIn(token.encode(), events)
+                if normalize:
+                    states = [json.loads(line) for line in events.splitlines()]
+                    self.assertTrue(all(item.get("version") == 1 for item in states))
+                    self.assertIn("listening", [item["state"] for item in states])
 
             stack.callback(stop)
-            proc.stdin.write(json.dumps(credentials).encode())
+            proc.stdin.write(json.dumps(request).encode() + b"\n")
             proc.stdin.close()
             port = config["relay_port"]
             until = time.monotonic() + 8

@@ -14,7 +14,7 @@ The [desktop acceptance record](docs/desktop-validation.md) describes the simula
 
 ## Try a camera
 
-Requirements for the core kit are Python 3.11 or newer and an installed local Matrix desktop with the `matric` command. Identification and diagnostics work on their own. Registration works with the local matric-ipc v1 API. The host selects native JSON stdin when available, or the existing same-user IPC endpoint on older v1 desktops. Credentials travel through private local IPC. Refreshing a rotating locator requires a desktop with the source-update extension. The optional MJPEG relay and the media lab have separate GStreamer dependencies.
+Use Python 3.11+ and an installed desktop whose `matric api help` includes `connector-install`. Run the desktop and installer under the same OS account. Axis and ONVIF use the standard library. The optional MJPEG relay requires a Python interpreter with PyGObject and GStreamer RTSP Server. Home Assistant is optional and independent.
 
 Clone or extract the kit, open a terminal in its root, and run:
 
@@ -32,11 +32,19 @@ Create `local/onvif.json` in an untracked local directory. Replace the example a
 ```console
 python -m matrix_connectors diagnose onvif --config local/onvif.json --user camera-reader
 matric api enable
-python -m matrix_connectors doctor
-python -m matrix_connectors register onvif --config local/onvif.json --user camera-reader --name "Entrance"
+python tools/bundle.py onvif local/onvif-package
+python -m matrix_connectors install local/onvif-package --config local/onvif.json --user camera-reader --name Entrance
 ```
 
-Each command with `--user` prompts for a password. Registration returns a Matrix camera ID. Keep it for future operations and wait for a picture in the desktop. When a provider changes its credentials or issues fresh URLs, run `refresh` or `watch` against this same ID. To remove a registration explicitly, run `matric api camera-remove CAMERA_ID`. Closing access with `matric api disable` also closes other active API transfers for this desktop session.
+Use the returned instance ID to activate the reviewed package. Read the camera ID from its status once ready.
+
+```console
+matric api connector-enable INSTANCE
+matric api connector INSTANCE
+matric api desktop-autostart on
+```
+
+The last command opts into starting Matric at login. The terminal can close after activation. Static RTSP uses no resident translator. A rotating source can declare `--refresh-seconds N` at bundle creation. Matric starts and supervises the MJPEG relay when that connector is enabled. See the [installation and removal guide](docs/demarrage.md), [package contract](docs/protocol.md) and [runtime diagnostics](docs/diagnostics.md). Older desktops support the one-shot `register` command. Persistent connector operation requires the native manager.
 
 ## Develop a connector with Codex
 

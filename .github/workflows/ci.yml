@@ -49,6 +49,8 @@ jobs:
         run: python -m matrix_connectors check
       - name: Run unit and process integration tests
         run: python -m unittest discover -s tests -v
+      - name: Build an installable ONVIF package from the SDK
+        run: python tools/bundle.py onvif build/onvif --refresh-seconds 60
       - name: Build distribution
         run: python tools/package.py
       - name: Test extracted distribution
@@ -77,10 +79,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-gi python3-jsonschema ffmpeg gir1.2-gstreamer-1.0 gir1.2-gst-rtsp-server-1.0 gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav
-      - name: Validate schema and real template responses
+      - name: Validate package manifests, protocol and real template responses
         run: /usr/bin/python3 tools/check_contract.py
-      - name: Resolve and decode the simulated camera
-        run: /usr/bin/python3 tools/simulate.py --smoke
+      - name: Resolve rotating fixture URLs and decode the simulated camera
+        run: /usr/bin/python3 tools/simulate.py --smoke --rotate
       - name: Decode an RTSP stream from the MJPEG bridge
         env:
           MATRIX_TEST_MJPEG: "1"

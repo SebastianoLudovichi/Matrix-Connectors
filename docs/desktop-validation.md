@@ -1,5 +1,13 @@
 # Desktop acceptance record
 
+## Native connector management
+
+An installed Linux Matric desktop ran in a dedicated test profile. The three fixtures ran on loopback. Each package was installed disabled, then activated and admitted as a separate native camera. Each camera returned a decoded 640 × 480 JPEG. The exported Axis and ONVIF recordings decoded as H.264 video and AAC audio. The exported MJPEG recording decoded as H.264 video with no audio track.
+
+The Axis instance had no resident relay or translator after admission. The MJPEG instance ran a separate supervised relay. A trace of the fixture recorded three different ONVIF locator leases used by the native RTSP client. Stopping all the fixtures interrupted all three fresh-frame requests. Restoring them recovered media under the same three camera IDs, and the earlier recordings remained accessible. All devices in this test were simulated.
+
+## Earlier one-shot registration tests
+
 These tests used synthetic cameras and a real local Linux desktop. The desktop was isolated from the operator’s camera registry, credentials and network. A test recording contained generated shapes and a tone. The following results apply to these fixtures and software paths.
 
 | Path exercised | Observed result |

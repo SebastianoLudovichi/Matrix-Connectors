@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -53,6 +54,36 @@ def check():
     ):
         if validator.is_valid(invalid):
             raise ValueError("schema accepted an invalid wire message")
+    package_schema = json.loads((ROOT / "contracts/package-v1.json").read_text("utf-8"))
+    Draft202012Validator.check_schema(package_schema)
+    package_validator = Draft202012Validator(package_schema)
+    template = json.loads((ROOT / "examples/manifest.json").read_text("utf-8"))
+    package_validator.validate(template)
+    for path in template["files"]:
+        if not (ROOT / path).is_file():
+            raise ValueError("incomplete translator template")
+    for invalid in (
+        {"refresh_seconds": 4},
+        {"runtime": "shell"},
+        {"files": ["../outside"]},
+    ):
+        if package_validator.is_valid({**template, **invalid}):
+            raise ValueError("invalid package accepted")
+    with tempfile.TemporaryDirectory() as tmp:
+        for connector in ("axis", "onvif", "mjpeg"):
+            directory = Path(tmp) / connector
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "tools/bundle.py"),
+                    connector,
+                    str(directory),
+                ],
+                check=True,
+            )
+            package_validator.validate(
+                json.loads((directory / "manifest.json").read_text("utf-8"))
+            )
     print("The protocol schema and example wire responses passed validation.")
 
 

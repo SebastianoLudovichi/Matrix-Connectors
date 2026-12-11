@@ -119,32 +119,6 @@ class WireTests(unittest.TestCase):
                 },
             )
 
-    @patch("matrix_connectors.__main__.supports_stdin", return_value=True)
-    def test_watch_retains_id_and_avoids_duplicate_native_updates(self, _caps):
-        with tempfile.TemporaryDirectory() as directory:
-            cfg = Path(directory) / "camera.json"
-            cfg.write_text("{}", encoding="utf-8")
-            a = {"uri": "rtsp://127.0.0.1/live?v=1"}
-            b = {"uri": "rtsp://127.0.0.1/live?v=2"}
-            with (
-                patch(
-                    "matrix_connectors.__main__.invoke",
-                    side_effect=[a, a, ConnectorError("unavailable"), b],
-                ),
-                patch("matrix_connectors.__main__.refresh") as update,
-                patch(
-                    "matrix_connectors.__main__.time.sleep",
-                    side_effect=[None, None, None, KeyboardInterrupt],
-                ),
-                redirect_stdout(io.StringIO()),
-                self.assertRaises(KeyboardInterrupt),
-            ):
-                main(["watch", "onvif", "--id", "lab", "--config", str(cfg)])
-            self.assertEqual(
-                [c.args for c in update.call_args_list],
-                [("matric", a["uri"], "lab"), ("matric", b["uri"], "lab")],
-            )
-
     def test_capability_detection_precedes_mutation(self):
         from matrix_connectors.host import MatrixError, supports_stdin
 

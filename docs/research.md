@@ -27,7 +27,7 @@ python -m matrix_connectors register onvif --config camera.json --user viewer --
 
 ## HTTP multipart JPEG relay
 
-Start a separate relay process for an HTTP-only media source. Keep it running while Matrix uses the camera. It reads an explicit numeric LAN address, a relative `path`, and an optional camera credential from its private input. The upstream management settings are shared with the other reference connectors. An upstream HTTPS service can use Basic credentials over verified TLS. Plain HTTP is supported for anonymous cameras on a trusted LAN. Supply a path without secret query parameters. Each camera needs a free `relay_port` on this machine.
+Build and install the MJPEG package for an HTTP-only source. Matric supervises the relay while the instance is enabled. It reads an explicit numeric LAN address, a relative `path`, and an optional camera credential from its private input. The upstream management settings are shared with the other reference connectors. An upstream HTTPS service can use Basic credentials over verified TLS. Plain HTTP is supported for anonymous cameras on a trusted LAN. Supply a path without secret query parameters. Each camera needs a free `relay_port` on this machine.
 
 Example `camera.json` for an anonymous source on an isolated LAN:
 
@@ -35,22 +35,17 @@ Example `camera.json` for an anonymous source on an isolated LAN:
 {"host":"192.168.1.21","https":false,"port":80,"path":"/video.mjpg","relay_port":8554}
 ```
 
-Generate a unique token once per relay. Store the credential document outside the checkout, with read permissions restricted to the account running the relay. This Linux shell example creates a new file with owner-only permissions. The exclusive create fails if it already exists. `relay_token` must be a random 32–128 character base64url value; optionally add `username` and `password` for the upstream HTTPS camera in the credential store.
+For an anonymous upstream camera, generate a fresh local relay token on stdin at installation. The following commands work from the kit with a permanent Python installation. Select a Python with PyGObject and GStreamer using the install option `--python PATH` when it differs from the shell interpreter. If the upstream uses HTTPS authentication, provide `username`, `password` and an independently generated `relay_token` together through private stdin. The relay token is 32–128 base64url characters.
 
-```bash
-mkdir -p -m 700 "$HOME/.config/matrix-connectors"
-(umask 077; cd "$HOME/.config/matrix-connectors" && python -c 'import json,secrets; f=open("relay-credentials.json","x"); json.dump({"relay_token":secrets.token_urlsafe(32)}, f); f.close()')
-python -m connectors.mjpeg_relay --config camera.json < "$HOME/.config/matrix-connectors/relay-credentials.json"
+```console
+python tools/bundle.py mjpeg local/mjpeg-package
+matric api enable
+python -c "import json,secrets; print(json.dumps(dict(relay_token=secrets.token_urlsafe(32))))" | python -m matrix_connectors install local/mjpeg-package --name Workshop --config camera.json --credentials-stdin
+matric api connector-enable INSTANCE
+matric api connector INSTANCE
 ```
 
-In a second terminal, use the same configuration and credentials. Keep the credential document outside the repository for both commands.
-
-```bash
-python -m matrix_connectors diagnose mjpeg --config camera.json --credentials-stdin < "$HOME/.config/matrix-connectors/relay-credentials.json"
-python -m matrix_connectors register mjpeg --name "Workshop" --config camera.json --credentials-stdin < "$HOME/.config/matrix-connectors/relay-credentials.json"
-```
-
-The connector probes the multipart source during identification. Resolution returns a stable loopback URL. The relay authenticates RTSP readers, uses TCP, shares the upstream connection across readers, and only fetches media when a reader requests it. Control messages on stderr report `listening`, `online`, `retrying` or `stopped`; retry delays range from 1 to 30 seconds. An upstream frame can be at most 4 MiB, buffering is limited to two queued frames in the GStreamer source, and the relay submits at most 15 frames per second. Four RTSP sessions can share this source. There is no audio track in multipart JPEG.
+The connector probes the multipart source during identification. Resolution returns a stable loopback URL. The relay authenticates RTSP readers, uses TCP, shares the upstream connection across readers, and only fetches media when a reader requests it. In managed mode, status lines on stdout report `listening`, `online`, `retrying` or `stopped`; retry delays range from 1 to 30 seconds. An upstream frame can be at most 4 MiB, buffering is limited to two queued frames in the GStreamer source, and the relay submits at most 15 frames per second. Four RTSP sessions can share this source. There is no audio track in multipart JPEG.
 
 For Linux, use a matched system Python/PyGObject environment with GStreamer 1.20+, GstRtspServer typelibs and the Base/Good plugins. On Debian/Ubuntu the CI uses `python3-gi`, `gir1.2-gstreamer-1.0`, `gir1.2-gst-rtsp-server-1.0`, `gstreamer1.0-plugins-good` and `ffmpeg`. Use `/usr/bin/python3` for that test. On Windows a matching 64-bit Python, PyGObject, GStreamer typelibs, Base/Good plugins, and GstRtspServer must be discoverable from the same environment. Verify with `python -c "from connectors.mjpeg_relay import load_gst; load_gst()"`. Then run the media test with `MATRIX_TEST_MJPEG=1` in the environment. The mandatory decoded-media tests run on Linux and on Windows with MSYS2 UCRT64. See the Windows media job for the exact packages. [GStreamer installation on Windows](https://gstreamer.freedesktop.org/documentation/installing/on-windows.html) · [PyGObject installation](https://pygobject.gnome.org/getting_started.html)
 

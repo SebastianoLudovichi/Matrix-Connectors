@@ -31,11 +31,18 @@ def load_gst():
     return GLib, Gst, GstRtsp, GstRtspServer
 
 
+# The standalone CLI retains its stderr diagnostics. Managed mode emits bounded
+# protocol events on stdout, so the desktop can supervise this child directly.
+_managed = False
+
+
 def status(state, code=None):
     message = {"state": state}
     if code:
         message["error"] = code
-    print(json.dumps(message), flush=True, file=sys.stderr)
+    if _managed:
+        message["version"] = 1
+    print(json.dumps(message), flush=True, file=sys.stdout if _managed else sys.stderr)
 
 
 def feed(source, appsrc, stop, gst):
@@ -166,11 +173,27 @@ def mapping(stream):
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("--config", type=Path, required=True)
+    args.add_argument("--config", type=Path)
     try:
-        with args.parse_args().config.open("rb") as stream:
-            config = mapping(stream)
-        run(Source(config, mapping(sys.stdin.buffer)))
+        config_path = args.parse_args().config
+        if config_path is None:
+            global _managed
+            _managed = True
+            from matrix_connectors.protocol import decode, versioned
+
+            req = decode(sys.stdin.buffer.read(LIMIT + 1))
+            if (
+                not versioned(req)
+                or req.get("op") != "relay"
+                or not isinstance(req.get("config"), dict)
+                or not isinstance(req.get("secrets"), dict)
+            ):
+                raise ConnectorError("protocol")
+            source = Source(req["config"], req["secrets"])
+        else:
+            with config_path.open("rb") as stream:
+                source = Source(mapping(stream), mapping(sys.stdin.buffer))
+        run(source)
     except OSError:
         status("stopped", "config")
         return 1
