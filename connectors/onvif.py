@@ -85,6 +85,25 @@ def request(camera, path, method):
     return result
 
 
+def media_lifetime(duration):
+    """Convert a Media1 day/time duration to conservative whole seconds."""
+    if duration is None:
+        return None
+    match = re.fullmatch(
+        r"P(?:(\d{1,8})D)?(?:T(?:(\d{1,8})H)?(?:(\d{1,8})M)?(?:(\d{1,10})(?:\.(\d{1,9}))?S)?)?",
+        duration,
+    )
+    if not match or not any(match.groups()[:4]) or duration.endswith("T"):
+        raise ConnectorError("unsupported")
+    days, hours, minutes, seconds = (int(value or 0) for value in match.groups()[:4])
+    total = ((days * 24 + hours) * 60 + minutes) * 60 + seconds
+    if total == 0 and not int(match.group(5) or 0):
+        return None
+    if total < 2:
+        raise ConnectorError("unsupported")
+    return min(total, 2**31 - 1)
+
+
 def handle(operation, config, secrets):
     camera = Camera(config, secrets)
     if operation == "identify":
@@ -139,13 +158,10 @@ def handle(operation, config, secrets):
         value = stream.findtext(f"tt:{flag}", namespaces=NS)
         if value is not None and value not in ("0", "false"):
             raise ConnectorError("unsupported")
-    timeout = stream.findtext("tt:Timeout", namespaces=NS)
-    if timeout is not None and not re.fullmatch(
-        r"P(?:0D)?T(?:0H)?(?:0M)?0(?:\.0+)?S", timeout
-    ):
-        raise ConnectorError("unsupported")
+    lifetime = media_lifetime(stream.findtext("tt:Timeout", namespaces=NS))
     uri = camera.media_uri(stream.findtext("tt:Uri", namespaces=NS))
     return {
+        **({"expires_in_seconds": lifetime} if lifetime is not None else {}),
         "uri": uri,
         "profile": token,
         "video": True,

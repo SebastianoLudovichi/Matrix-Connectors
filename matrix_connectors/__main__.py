@@ -4,7 +4,6 @@ import argparse
 import getpass
 import json
 import sys
-import time
 import warnings
 from pathlib import Path
 
@@ -16,7 +15,6 @@ from .host import (
     refresh,
     register,
     registry,
-    supports_stdin,
     valid_id,
 )
 from .protocol import CODES, LIMIT, OPERATIONS, VERSION, ConnectorError, valid_text
@@ -56,7 +54,21 @@ def args_for(argv):
     subs.add_parser("list", help="list bundled connectors and evidence levels")
     doctor = subs.add_parser("doctor", help="read the state of the local Matrix API")
     doctor.add_argument("--matric", default="matric")
-    for op in ("diagnose", "register", "refresh", "watch"):
+    install = subs.add_parser(
+        "install",
+        help="install a local connector package into Matric (initially disabled)",
+    )
+    install.add_argument("package", type=Path)
+    install.add_argument("--name", required=True)
+    install.add_argument("--config", required=True, type=Path)
+    install.add_argument("--matric", default="matric")
+    install.add_argument(
+        "--python", type=Path, help="permanent interpreter for Python packages"
+    )
+    secrets = install.add_mutually_exclusive_group()
+    secrets.add_argument("--user")
+    secrets.add_argument("--credentials-stdin", action="store_true")
+    for op in ("diagnose", "register", "refresh"):
         sub = subs.add_parser(op)
         sub.add_argument("connector", help="registry ID or a label with --exec")
         sub.add_argument(
@@ -77,15 +89,8 @@ def args_for(argv):
             sub.add_argument("--matric", default="matric")
         if op == "register":
             sub.add_argument("--name", required=True)
-        if op in ("watch", "refresh"):
+        if op == "refresh":
             sub.add_argument("--id", required=True)
-        if op == "watch":
-            sub.add_argument(
-                "--interval",
-                default=60,
-                type=int,
-                help="seconds between resolutions (10–3600)",
-            )
     return parser.parse_args(argv)
 
 
@@ -145,11 +150,28 @@ def main(argv=None):
                 }
         except (getpass.GetPassWarning, EOFError):
             raise ConnectorError("config") from None
+    if args.action == "install":
+        package = args.package.resolve(strict=True)
+        with (package / "manifest.json").open("rb") as manifest_file:
+            manifest = mapping(manifest_file)
+        data = {
+            "package": str(package),
+            "name": args.name,
+            "config": config,
+            "secrets": secrets,
+        }
+        if manifest.get("runtime") == "python":
+            data["interpreter"] = str((args.python or Path(sys.executable)).absolute())
+        if not valid_text(args.name, 100):
+            raise ConnectorError("config")
+        reply = native(args.matric, "connector-install", data=data)
+        if not valid_id(reply.get("id")) or reply.get("enabled") is not False:
+            raise MatrixError("Desktop did not confirm a disabled installation.")
+        output({"id": reply["id"], "enabled": False})
+        return 0
     if args.action == "register" and not valid_text(args.name, 100):
         raise ConnectorError("config")
-    if args.action in ("refresh", "watch") and not valid_id(args.id):
-        raise ConnectorError("config")
-    if args.action == "watch" and not 10 <= args.interval <= 3600:
+    if args.action == "refresh" and not valid_id(args.id):
         raise ConnectorError("config")
 
     def request(op):
@@ -168,39 +190,17 @@ def main(argv=None):
             }
         )
         return 0
-    if args.action == "register":
-        output(
-            {"camera_id": register(args.matric, request("resolve")["uri"], args.name)}
-        )
-        return 0
-    if args.action == "refresh":
-        refresh(args.matric, request("resolve")["uri"], args.id)
-        output({"camera_id": args.id, "state": "refreshed"})
-        return 0
-
-    if not supports_stdin(args.matric):
+    source = request("resolve")
+    if "expires_in_seconds" in source:
         raise MatrixError(
-            "A newer desktop is required to watch rotating camera locators."
+            "Install and enable this connector in Matric to renew its expiring locator."
         )
-    previous = None
-    delay = args.interval
-    while True:
-        try:
-            uri = request("resolve")["uri"]
-            if uri != previous:
-                refresh(args.matric, uri, args.id)
-                previous = uri
-            output({"state": "resolved", "camera_id": args.id})
-            delay = args.interval
-        except ConnectorError as exc:
-            if exc.code != "unavailable":
-                raise
-            output({"state": "retrying", "error": exc.code})
-            delay = min(3600, delay * 2)
-        except MatrixError:
-            output({"state": "retrying", "error": "matrix"})
-            delay = min(3600, delay * 2)
-        time.sleep(delay)
+    if args.action == "register":
+        output({"camera_id": register(args.matric, source["uri"], args.name)})
+        return 0
+    refresh(args.matric, source["uri"], args.id)
+    output({"camera_id": args.id, "state": "refreshed"})
+    return 0
 
 
 def entry():

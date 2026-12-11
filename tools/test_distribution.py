@@ -24,3 +24,14 @@ with tempfile.TemporaryDirectory() as temporary:
         timeout=45,
         check=True,
     )
+    subprocess.run(
+        [
+            sys.executable,
+            "tools/bundle.py",
+            "mjpeg",
+            str(Path(temporary) / "camera-package"),
+        ],
+        cwd=Path(temporary) / "matrix-connectors",
+        timeout=45,
+        check=True,
+    )

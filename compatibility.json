@@ -7,7 +7,15 @@
       "family": "VAPIX",
       "level": "simulated",
       "hardware": [],
-      "evidence": "tests/test_connectors_camera.py"
+      "evidence": "tests/test_connectors_camera.py",
+      "package": {
+        "entrypoint": "connectors/axis.py",
+        "files": [
+          "connectors/__init__.py",
+          "connectors/_camera_http.py",
+          "connectors/axis.py"
+        ]
+      }
     },
     {
       "id": "onvif",
@@ -15,7 +23,15 @@
       "family": "ONVIF Media1",
       "level": "simulated",
       "hardware": [],
-      "evidence": "tests/test_connectors_camera.py"
+      "evidence": "tests/test_connectors_camera.py",
+      "package": {
+        "entrypoint": "connectors/onvif.py",
+        "files": [
+          "connectors/__init__.py",
+          "connectors/_camera_http.py",
+          "connectors/onvif.py"
+        ]
+      }
     },
     {
       "id": "mjpeg",
@@ -23,7 +39,17 @@
       "family": "HTTP multipart JPEG",
       "level": "simulated",
       "hardware": [],
-      "evidence": "tests/test_connectors_mjpeg.py"
+      "evidence": "tests/test_connectors_mjpeg.py",
+      "package": {
+        "entrypoint": "connectors/mjpeg.py",
+        "files": [
+          "connectors/__init__.py",
+          "connectors/_camera_http.py",
+          "connectors/mjpeg.py",
+          "connectors/mjpeg_relay.py"
+        ],
+        "relay_entrypoint": "connectors/mjpeg_relay.py"
+      }
     }
   ]
 }

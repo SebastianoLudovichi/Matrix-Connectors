@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -26,6 +27,28 @@ def element(parent, ns, name, text=None, **attrs):
 class Fixture(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
+
+    def do_GET(self):
+        if self.path != "/mjpeg" or not self.server.jpeg:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=lab")
+        self.end_headers()
+        try:
+            for index in range(600):
+                frame = self.server.jpeg[(index // 10) % 2]
+                self.wfile.write(
+                    b"--lab\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                    + str(len(frame)).encode()
+                    + b"\r\n\r\n"
+                    + frame
+                    + b"\r\n"
+                )
+                self.wfile.flush()
+                time.sleep(0.1)
+        except OSError:
+            pass
 
     def axis(self, data):
         request = json.loads(data)
@@ -107,11 +130,14 @@ class Fixture(BaseHTTPRequestHandler):
             media = element(
                 element(body, MEDIA, "GetStreamUriResponse"), MEDIA, "MediaUri"
             )
-            element(media, SCHEMA, "Uri", self.server.media_uri)
+            uri = self.server.media_uri
+            if self.server.rotate:
+                uri += f"?lease={time.monotonic_ns()}"
+            element(media, SCHEMA, "Uri", uri)
             for k, v in (
                 ("InvalidAfterConnect", "false"),
                 ("InvalidAfterReboot", "false"),
-                ("Timeout", "PT0S"),
+                ("Timeout", "PT60S" if self.server.rotate else "PT0S"),
             ):
                 element(media, SCHEMA, k, v)
         else:
@@ -159,6 +185,16 @@ def main():
     parser.add_argument("--api-port", type=int, default=18080)
     parser.add_argument("--rtsp-port", type=int, default=18554)
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument(
+        "--rotate",
+        action="store_true",
+        help="issue a new synthetic ONVIF media query on every resolve",
+    )
+    parser.add_argument(
+        "--mjpeg",
+        action="store_true",
+        help="serve synthetic alternating JPEGs at /mjpeg (requires FFmpeg)",
+    )
     args = parser.parse_args()
     import gi
 
@@ -187,6 +223,40 @@ def main():
     with ThreadingHTTPServer(
         ("127.0.0.1", 0 if args.smoke else args.api_port), Fixture
     ) as httpd:
+        httpd.rotate = args.rotate
+        httpd.jpeg = []
+        if args.mjpeg:
+            for color in ("red", "blue"):
+                httpd.jpeg.append(
+                    subprocess.run(
+                        [
+                            "ffmpeg",
+                            "-hide_banner",
+                            "-loglevel",
+                            "error",
+                            "-f",
+                            "lavfi",
+                            "-i",
+                            f"color={color}:size=320x240",
+                            "-frames:v",
+                            "1",
+                            "-c:v",
+                            "mjpeg",
+                            "-huffman",
+                            "default",
+                            "-pix_fmt",
+                            "yuvj420p",
+                            "-threads",
+                            "1",
+                            "-f",
+                            "image2pipe",
+                            "pipe:1",
+                        ],
+                        check=True,
+                        capture_output=True,
+                        timeout=15,
+                    ).stdout
+                )
         httpd.media_uri = uri
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         loop = GLib.MainLoop()
@@ -201,8 +271,19 @@ def main():
 
                     invoke("onvif", "identify", config, {})
                     media = invoke("onvif", "resolve", config, {})
-                    if media["uri"] != uri or media["audio"] is not True:
+                    if (
+                        media["uri"].split("?", 1)[0] != uri
+                        or media["audio"] is not True
+                    ):
                         raise ValueError("unexpected simulated media profile")
+                    if (
+                        args.rotate
+                        and invoke("onvif", "resolve", config, {})["uri"]
+                        == media["uri"]
+                    ):
+                        raise ValueError("fixture did not renew the locator")
+                    if args.rotate and media.get("expires_in_seconds") != 60:
+                        raise ValueError("fixture lease lifetime was not negotiated")
                     axis_cfg = config | {
                         "media_port": server.get_bound_port(),
                         "profile": "Lab",

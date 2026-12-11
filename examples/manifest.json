@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "example",
+  "runtime": "python",
+  "entrypoint": "examples/template.py",
+  "files": [
+    "examples/template.py",
+    "matrix_connectors/__init__.py",
+    "matrix_connectors/protocol.py",
+    "LICENSE"
+  ]
+}
