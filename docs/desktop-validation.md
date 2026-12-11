@@ -14,6 +14,18 @@ A KVM guest then exercised the release build against an ONVIF locator that chang
 
 The guest also performed an orderly full Linux reboot using a persistent ext4 profile. Matric and its workers finished shutting down before the kernel restarted. At the next test login, XDG launched Matric. The relay and an RTSP connection returned before the data API was opened. All three camera IDs matched the preceding boot, all three live images changed over time, and all three prior MP4s were downloaded and decoded again. After removing the instances and disabling login startup, the guest had an empty inventory. This test used the locally compiled commercial release binary and workers mounted read-only in the guest.
 
+### Interrupted recording recovery
+
+An additional test cut power to the Linux guest with recording active. On the pre-fix build, two recordings had complete staging files and empty destination directories. Recovery left the recordings pending, and their cameras supplied no new frame during a 360-second observation. The same preserved disk state was then booted with the corrected commercial build. All three cameras returned changing frames with the original IDs, ONVIF provided its first frame after 5.3 seconds, and earlier recordings were available again. A second independent copy of the interrupted disk recovered both previously pending clips under their original recording IDs. Both exported files decoded with video and audio (4.000 and 4.001 seconds respectively). The regression tests cover a valid staged clip with an empty destination, a nonempty competing destination and invalid staging data.
+
+## Native management on Windows 11 Pro
+
+In the interactive VM, Windows Installer upgraded the earlier installed commercial build and removed its old product registration. Using only the public kit, the test installed Axis, ONVIF and MJPEG into the new desktop, activated each instance, and read three native camera IDs. Matric exported decodable H.264/AAC recordings for Axis and ONVIF and video-only H.264 for MJPEG.
+
+The default Axis handoff became idle after resolution. ONVIF scheduled short-lived control calls and the fixture verified the stored synthetic password on each request. MJPEG kept one relay child of Matric. After the original SDK and bundle directories were moved, the guest had no Codex process, installation client or visible terminal. Its fixture accepted six further authenticated renewals.
+
+The ONVIF fixture rejected a superseded URI with RTSP 403. While new leases were issued, Matric continued to return distinct fresh JPEGs without reconnecting a healthy RTSP session. A subsequent outage stopped all three simulated sources. After their return Axis and ONVIF reconnected, and the MJPEG preview switched from red to blue. The same three IDs and recordings remained accessible. Closing and restarting Matric also restored the cameras while the public inspection API was still closed. The guest separately verified creation and removal of the opted-in Windows login entry.
+
 ## Windows installer baseline
 
 An earlier commercial Windows MSI was downloaded, its digest checked against the signed release catalog, and the software installed and started inside an interactive Windows 11 Pro VM. In that build the one-shot path delivered an ONVIF JPEG. The desktop exported decodable ONVIF and Axis recordings with H.264 and AAC, and an MJPEG recording with H.264 only. These observations characterize the earlier installer and capture engine.
